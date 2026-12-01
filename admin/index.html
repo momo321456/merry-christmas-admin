@@ -422,6 +422,41 @@
     background: rgba(234, 203, 135, 0.025);
     margin-bottom: 18px;
   }
+
+  .photo-lock-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.9fr);
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 20px 22px;
+    border: 1px solid rgba(234, 203, 135, 0.24);
+    border-radius: 4px;
+    background:
+      radial-gradient(ellipse at 0% 50%, rgba(234, 203, 135, 0.08), transparent 65%),
+      rgba(3, 15, 12, 0.56);
+  }
+  .photo-lock-panel h3 {
+    margin: 0 0 5px;
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+  }
+  .photo-lock-panel p {
+    margin: 0;
+    font-size: 9.5px;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+  .photo-lock-panel__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .photo-lock-panel__controls .check-row { min-height: 24px; }
+  .photo-lock-panel__controls input[type="text"] { height: 34px; font-size: 10px; }
+  .photo-lock-panel__controls .btn { align-self: flex-end; margin-top: 2px; }
   .upload-zone__text { min-width: 0; }
   .upload-zone__text strong {
     display: block;
@@ -675,6 +710,7 @@
     .grid-2 { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .advent-edit-grid { grid-template-columns: 1fr; }
+    .photo-lock-panel { grid-template-columns: 1fr; align-items: start; }
   }
   @media (max-width: 600px) {
     .main { width: calc(100% - 24px); padding-top: 24px; }
@@ -686,6 +722,8 @@
     .form-field.full { grid-column: auto; }
     .upload-zone { align-items: flex-start; flex-direction: column; gap: 12px; }
     .upload-zone .btn { width: 100%; }
+    .photo-lock-panel { padding: 18px 15px; }
+    .photo-lock-panel__controls .btn { width: 100%; align-self: stretch; }
     .stats { gap: 8px; }
     .stat { padding: 14px; }
     .stat__value { font-size: 28px; }
@@ -857,6 +895,18 @@
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" type="button" id="save-photos">保存照片墙</button>
+        </div>
+      </div>
+      <div class="photo-lock-panel">
+        <div>
+          <p class="eyebrow">MEMORY LOCK</p>
+          <h3>照片墙锁定</h3>
+          <p>开启后，前台进入照片墙只显示锁定文案；真实照片不会下发到前台。</p>
+        </div>
+        <div class="photo-lock-panel__controls">
+          <label class="check-row"><input id="photosLocked" type="checkbox" /> 锁定照片墙</label>
+          <input id="photoLockText" type="text" maxlength="60" placeholder="待我们相见后解锁记忆" />
+          <button class="btn" type="button" id="save-photo-lock">保存锁定设置</button>
         </div>
       </div>
       <div class="upload-zone">
@@ -1100,6 +1150,8 @@
     const grid = $('#photo-grid');
     grid.innerHTML = '';
     $('#photo-empty').hidden = state.photos.length > 0;
+    $('#photosLocked').checked = state.settings.photosLocked !== false;
+    $('#photoLockText').value = state.settings.photoLockText || '待我们相见后解锁记忆';
     state.photos.forEach((photo) => {
       const card = document.createElement('article');
       card.className = 'photo-card';
@@ -1200,6 +1252,15 @@
   async function savePhotos() {
     await putJson('/api/admin/photos', { photos: collectPhotos() });
     await refreshState('照片墙已保存');
+  }
+
+  async function savePhotoLock() {
+    const settings = {
+      photosLocked: $('#photosLocked').checked,
+      photoLockText: $('#photoLockText').value
+    };
+    await putJson('/api/admin/settings', { settings });
+    await refreshState($('#photosLocked').checked ? '照片墙已锁定' : '照片墙已解锁');
   }
 
   async function saveAdvent() {
@@ -1367,6 +1428,9 @@
   });
   $('#save-photos').addEventListener('click', () => {
     savePhotos().catch((error) => toast(error.message, true));
+  });
+  $('#save-photo-lock').addEventListener('click', () => {
+    savePhotoLock().catch((error) => toast(error.message, true));
   });
   $('#photo-grid').addEventListener('click', (event) => {
     const card = event.target.closest('.photo-card');
