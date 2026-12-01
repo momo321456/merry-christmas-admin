@@ -1,0 +1,42 @@
+# Replace example.com, certificate paths and upstream port as needed.
+# This example assumes Nginx terminates HTTPS and proxies to server.py on 3000.
+
+server {
+    listen 80;
+    server_name example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name example.com;
+
+    # Aliyun / Let's Encrypt certificate paths
+    ssl_certificate     /etc/nginx/ssl/example.com.pem;
+    ssl_certificate_key /etc/nginx/ssl/example.com.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+
+    # Photo uploads are base64 JSON; allow enough room.
+    client_max_body_size 12m;
+
+    # Optional: restrict admin to your own IP.
+    # location /admin {
+    #     allow 203.0.113.10;
+    #     deny all;
+    #     proxy_pass http://127.0.0.1:3000;
+    #     include proxy_params;
+    #     proxy_set_header X-Forwarded-Proto $scheme;
+    #     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    # }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}

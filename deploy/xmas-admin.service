@@ -1,0 +1,19 @@
+[Unit]
+Description=Christmas site and admin console
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xmas
+Group=xmas
+WorkingDirectory=/opt/merry-christmas-admin
+EnvironmentFile=/etc/xmas-admin.env
+ExecStart=/usr/bin/python3 /opt/merry-christmas-admin/server.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
