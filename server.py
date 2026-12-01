@@ -89,6 +89,8 @@ DEFAULT_SETTINGS = {
     "introLine": "有一棵圣诞树，藏着想对你说的话",
     "wishNote": "",
     "introEnabled": True,
+    "photosLocked": True,
+    "photoLockText": "待我们相见后解锁记忆",
 }
 
 
@@ -137,7 +139,7 @@ def merge_state(raw):
     if isinstance(settings, dict):
         for key in DEFAULT_SETTINGS:
             if key in settings:
-                if key == "introEnabled":
+                if key in ("introEnabled", "photosLocked"):
                     state["settings"][key] = bool(settings[key])
                 else:
                     state["settings"][key] = clean_text(
@@ -238,10 +240,13 @@ STATE = load_state()
 
 def get_public_data():
     with LOCK:
+        locked = bool(STATE["settings"].get("photosLocked", True))
         photos = sorted(
             [photo for photo in STATE["photos"] if photo.get("visible", True)],
             key=lambda item: item.get("sort", 0),
         )
+        if locked:
+            photos = []
         photo_by_id = {photo["id"]: photo for photo in STATE["photos"]}
         advent = []
         for item in STATE["advent"]:
@@ -250,7 +255,7 @@ def get_public_data():
                 photo = None
             advent.append({
                 "message": item.get("message", ""),
-                "src": "uploads/" + photo["file"] if photo else "",
+                "src": "uploads/" + photo["file"] if (photo and not locked) else "",
                 "title": photo.get("title", "") if photo else "",
             })
         return {
@@ -258,6 +263,10 @@ def get_public_data():
             "photos": [public_photo(photo) for photo in photos],
             "advent": advent,
             "api": True,
+            "photoLock": {
+                "locked": locked,
+                "text": STATE["settings"].get("photoLockText") or "待我们相见后解锁记忆",
+            },
         }
 
 
@@ -590,6 +599,8 @@ class Handler(BaseHTTPRequestHandler):
                 if key not in settings:
                     continue
                 if key == "introEnabled":
+                    STATE["settings"][key] = bool(settings[key])
+                elif key == "photosLocked":
                     STATE["settings"][key] = bool(settings[key])
                 else:
                     allow_newlines = key in ("message", "wishNote")
