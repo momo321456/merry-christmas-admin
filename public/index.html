@@ -1281,6 +1281,23 @@
     letter-spacing: 0.08em;
     color: rgba(255, 228, 173, 0.7);
   }
+  .gift-note__text {
+    margin: 10px 0 14px;
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: clamp(20px, 2.8vw, 29px);
+    font-weight: 400;
+    line-height: 1.8;
+    letter-spacing: 0.06em;
+    color: #f6dfb2;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .gift-note__date {
+    margin: 0 0 22px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: rgba(239, 228, 205, 0.45);
+  }
 
   /* ---------- 圣诞倒数 ---------- */
   .advent {
@@ -1916,6 +1933,17 @@
     </article>
   </div>
 
+  <div class="modal wish-modal" id="gift-note-modal" role="dialog" aria-modal="true" aria-labelledby="gift-note-title" aria-hidden="true">
+    <button class="modal__close" id="gift-note-close" type="button" aria-label="关闭愿望礼盒">×</button>
+    <article class="wish-card">
+      <p class="modal__eyebrow">A WISH ON THE TREE</p>
+      <h2 id="gift-note-title">树梢上的愿望</h2>
+      <p class="gift-note__text" id="gift-note-text"></p>
+      <p class="gift-note__date" id="gift-note-date"></p>
+      <button class="wish-submit" id="gift-note-done" type="button">收下这份愿望</button>
+    </article>
+  </div>
+
   <div class="modal wish-modal" id="wish-modal" role="dialog" aria-modal="true" aria-labelledby="wish-title" aria-hidden="true">
     <button class="modal__close" id="wish-close" type="button" aria-label="关闭礼物">×</button>
     <article class="wish-card">
@@ -2010,6 +2038,11 @@
   const letterTo = document.getElementById('letter-to');
   const letterBody = document.getElementById('letter-body');
   const letterSign = document.getElementById('letter-sign');
+  const giftNoteModal = document.getElementById('gift-note-modal');
+  const giftNoteClose = document.getElementById('gift-note-close');
+  const giftNoteDone = document.getElementById('gift-note-done');
+  const giftNoteText = document.getElementById('gift-note-text');
+  const giftNoteDate = document.getElementById('gift-note-date');
   const wishModal = document.getElementById('wish-modal');
   const wishClose = document.getElementById('wish-close');
   const wishNote = document.getElementById('wish-note');
@@ -2063,7 +2096,7 @@
     stars: [], needles: [], branches: [], bins: [[], [], [], [], [], []],
     lights: [], baubles: [], glints: [],
     snowFar: [], snowNear: [], motes: [],
-    sparks: [], rings: [], flurry: [], goldSnow: [], lanterns: [],
+    sparks: [], rings: [], flurry: [], goldSnow: [], lanterns: [], wishGifts: [],
     shooting: null, nextShoot: 2.6, starBoost: 0,
     wind: 0, paused: false, shake: 0, squall: 0
   };
@@ -2773,6 +2806,88 @@
       ctx.drawImage(sprite, g.sx - size / 2, g.sy - size / 2, size, size);
     }
     ctx.restore();
+  }
+
+  function drawWishGifts(panX, panY) {
+    if (!S.wishGifts.length) return;
+    const palettes = [
+      { box: '#b8323f', dark: '#6d101b', lid: '#dd5960', ribbon: '#f6d58b' },
+      { box: '#b68439', dark: '#6b4815', lid: '#e1b866', ribbon: '#fff0bf' },
+      { box: '#287f78', dark: '#0b4543', lid: '#4eb4a7', ribbon: '#efd79b' }
+    ];
+
+    for (let index = 0; index < S.wishGifts.length; index++) {
+      const gift = S.wishGifts[index];
+      const radius = S.maxR * Math.pow(gift.t, 0.94) * 1.02;
+      const x = Math.cos(gift.theta) * radius;
+      const z = Math.sin(gift.theta) * radius;
+      const y = -S.treeH * (1 - gift.t) + 4;
+      const p = projectLocal(x, y, z, panX, panY);
+      const scale = clamp(S.treeH / 650, 0.65, 1.1) * p.sc;
+      const bob = Math.sin(S.time * 1.4 + gift.phase) * 1.2;
+      const w = 18 * scale;
+      const h = 13 * scale;
+      gift._sx = p.sx;
+      gift._sy = p.sy + bob;
+      gift._r = Math.max(18, 22 * scale);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.2;
+      const glowSize = 56 * scale;
+      ctx.drawImage(SPRITES.gold, p.sx - glowSize / 2, p.sy - glowSize / 2, glowSize, glowSize);
+      ctx.restore();
+
+      const color = palettes[gift.color % palettes.length];
+      ctx.save();
+      ctx.translate(p.sx, p.sy + bob);
+      ctx.rotate(Math.sin(S.time * 0.8 + gift.phase) * 0.035);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, h * 0.76, w * 0.44, h * 0.16, 0, 0, TAU);
+      ctx.fill();
+
+      const body = ctx.createLinearGradient(-w / 2, 0, w / 2, h);
+      body.addColorStop(0, color.lid);
+      body.addColorStop(0.42, color.box);
+      body.addColorStop(1, color.dark);
+      ctx.fillStyle = body;
+      ctx.fillRect(-w / 2, -h * 0.18, w, h * 0.94);
+      ctx.fillStyle = color.lid;
+      ctx.fillRect(-w * 0.55, -h * 0.34, w * 1.1, h * 0.28);
+
+      ctx.fillStyle = color.ribbon;
+      ctx.fillRect(-w * 0.075, -h * 0.34, w * 0.15, h * 1.1);
+      ctx.fillRect(-w * 0.55, h * 0.12, w * 1.1, h * 0.1);
+
+      ctx.strokeStyle = color.ribbon;
+      ctx.lineWidth = Math.max(1, 1.25 * scale);
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.18, -h * 0.42, w * 0.18, h * 0.11, -0.45, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.18, -h * 0.42, w * 0.18, h * 0.11, 0.45, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = color.ribbon;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.4, Math.max(1.1, 1.5 * scale), 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 250, 226, 0.7)';
+      ctx.fillRect(-w * 0.38, -h * 0.07, w * 0.12, h * 0.06);
+      ctx.restore();
+    }
+  }
+
+  function wishGiftAt(x, y) {
+    for (let index = S.wishGifts.length - 1; index >= 0; index--) {
+      const gift = S.wishGifts[index];
+      if (Number.isFinite(gift._sx) && Number.isFinite(gift._sy)) {
+        if (Math.hypot(x - gift._sx, y - gift._sy) <= gift._r) return gift;
+      }
+    }
+    return null;
   }
 
   function drawTree(panX, panY) {
@@ -3680,6 +3795,8 @@
   let introOpen = false;
   let letterOpen = false;
   let wishOpen = false;
+  let giftNoteOpen = false;
+  let giftNoteReturnFocus = null;
   let adventOpen = false;
   let dayOpen = false;
   let posterOpen = false;
@@ -3951,7 +4068,7 @@
   }
 
   function isAnyOverlayOpen() {
-    return introOpen || galleryOpen || letterOpen || wishOpen || adventOpen || dayOpen || posterOpen || lightboxOpen;
+    return introOpen || galleryOpen || letterOpen || wishOpen || giftNoteOpen || adventOpen || dayOpen || posterOpen || lightboxOpen;
   }
 
   function refreshChrome() {
@@ -4349,6 +4466,107 @@
     }
   }
 
+  const WISH_GIFTS_KEY = 'xmasWishGifts';
+
+  function makeWishGift(text) {
+    return {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      text: String(text).slice(0, 120),
+      date: Date.now(),
+      t: rand(0.25, 0.78),
+      theta: rand(0, TAU),
+      phase: rand(0, TAU),
+      color: Math.floor(rand(0, 3))
+    };
+  }
+
+  function persistWishGifts() {
+    try {
+      localStorage.setItem(WISH_GIFTS_KEY, JSON.stringify(S.wishGifts.map((gift) => ({
+        id: gift.id,
+        text: gift.text,
+        date: gift.date,
+        t: gift.t,
+        theta: gift.theta,
+        phase: gift.phase,
+        color: gift.color
+      }))));
+    } catch (error) {
+      /* localStorage may be unavailable */
+    }
+  }
+
+  function loadWishGifts() {
+    let gifts = [];
+    try {
+      const raw = localStorage.getItem(WISH_GIFTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          gifts = parsed
+            .filter((gift) => gift && typeof gift.text === 'string' && gift.text.trim())
+            .map((gift) => ({
+              id: String(gift.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`),
+              text: gift.text.slice(0, 120),
+              date: Number(gift.date) || Date.now(),
+              t: clamp(Number(gift.t) || 0.5, 0.22, 0.8),
+              theta: Number.isFinite(Number(gift.theta)) ? Number(gift.theta) : rand(0, TAU),
+              phase: Number.isFinite(Number(gift.phase)) ? Number(gift.phase) : rand(0, TAU),
+              color: clamp(Math.floor(Number(gift.color) || 0), 0, 2)
+            }))
+            .slice(-12);
+        }
+      }
+    } catch (error) {
+      gifts = [];
+    }
+    if (!gifts.length) {
+      const previous = storedWish();
+      if (previous) gifts.push(makeWishGift(previous));
+    }
+    S.wishGifts = gifts;
+    persistWishGifts();
+  }
+
+  function addWishGift(text) {
+    const gift = makeWishGift(text);
+    S.wishGifts.push(gift);
+    if (S.wishGifts.length > 12) S.wishGifts.shift();
+    persistWishGifts();
+    return gift;
+  }
+
+  function formatGiftDate(timestamp) {
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return '刚刚挂上树梢';
+    return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')} · 挂上树梢`;
+  }
+
+  function openGiftNote(gift) {
+    if (!gift || isAnyOverlayOpen()) return;
+    giftNoteOpen = true;
+    giftNoteReturnFocus = document.activeElement;
+    giftNoteText.textContent = gift.text;
+    giftNoteDate.textContent = formatGiftDate(gift.date);
+    giftNoteModal.classList.add('is-open');
+    giftNoteModal.setAttribute('aria-hidden', 'false');
+    refreshChrome();
+    window.setTimeout(() => {
+      if (giftNoteOpen) giftNoteClose.focus({ preventScroll: true });
+    }, 180);
+  }
+
+  function closeGiftNote() {
+    if (!giftNoteOpen) return;
+    giftNoteOpen = false;
+    giftNoteModal.classList.remove('is-open');
+    giftNoteModal.setAttribute('aria-hidden', 'true');
+    refreshChrome();
+    if (giftNoteReturnFocus && typeof giftNoteReturnFocus.focus === 'function') {
+      giftNoteReturnFocus.focus({ preventScroll: true });
+    }
+  }
+
   function openWish() {
     if (isAnyOverlayOpen()) return;
     wishOpen = true;
@@ -4405,6 +4623,7 @@
     } catch (error) {
       /* optional persistence */
     }
+    addWishGift(text);
     if (WISH_API) {
       fetch('api/wishes', {
         method: 'POST',
@@ -4417,7 +4636,7 @@
     }
     wishPrevious.textContent = `上一次挂上的愿望：「${text}」`;
     wishInput.value = '';
-    wishStatus.textContent = '愿望已经挂上树梢，圣诞快乐。';
+    wishStatus.textContent = '愿望已经挂上树梢，树上多了一个小礼盒，可以点开查看。';
     wishSubmit.disabled = true;
     spawnWishLantern(text);
     window.setTimeout(() => {
@@ -4890,6 +5109,12 @@
       if (event.target === letterModal) closeLetter();
     });
 
+    giftNoteClose.addEventListener('click', closeGiftNote);
+    giftNoteDone.addEventListener('click', closeGiftNote);
+    giftNoteModal.addEventListener('click', (event) => {
+      if (event.target === giftNoteModal) closeGiftNote();
+    });
+
     wishClose.addEventListener('click', closeWish);
     wishSubmit.addEventListener('click', submitWish);
     wishModal.addEventListener('click', (event) => {
@@ -4963,6 +5188,7 @@
     drawGround(panX + shakeX * 0.75);
     drawTree(panX + shakeX, panY + shakeY);
     drawStar(panX + shakeX, panY + shakeY);
+    drawWishGifts(panX + shakeX, panY + shakeY);
     drawLanterns();
     drawMotes(panX + shakeX * 0.7, panY + shakeY * 0.7);
     drawSnow(S.snowNear, true, panX + shakeX);
@@ -4994,7 +5220,9 @@
     S.ty = (e.clientY / S.H) * 2 - 1;
     document.body.classList.toggle(
       'over-tree',
-      isPointOnTree(e.clientX, e.clientY) || isPointOnStar(e.clientX, e.clientY)
+      isPointOnTree(e.clientX, e.clientY) ||
+      isPointOnStar(e.clientX, e.clientY) ||
+      Boolean(wishGiftAt(e.clientX, e.clientY))
     );
   }, { passive: true });
 
@@ -5025,11 +5253,13 @@
     }
     const dist = Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y);
     const elapsed = performance.now() - pressStart.time;
+    const gift = wishGiftAt(pressStart.x, pressStart.y);
     const startOnStar = isPointOnStar(pressStart.x, pressStart.y);
     const startOnTree = isPointOnTree(pressStart.x, pressStart.y);
     pressStart = null;
     if (dist > 16 || elapsed > 750) return;
-    if (startOnStar) openLetter();
+    if (gift) openGiftNote(gift);
+    else if (startOnStar) openLetter();
     else if (startOnTree) openGallery(e.clientX, e.clientY);
     else spawnBurst(e.clientX, e.clientY);
   }, { passive: true });
@@ -5046,6 +5276,7 @@
       else if (dayOpen) closeDay(true);
       else if (lightboxOpen) closeLightbox(true);
       else if (letterOpen) closeLetter();
+      else if (giftNoteOpen) closeGiftNote();
       else if (wishOpen) closeWish();
       else if (adventOpen) closeAdvent();
       else if (galleryOpen) closeGallery();
@@ -5075,6 +5306,7 @@
 
   buildSprites();
   layout();
+  loadWishGifts();
   initPhotoWall();
   initExtraExperience();
   requestAnimationFrame(frame);
