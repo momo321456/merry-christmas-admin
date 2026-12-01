@@ -237,6 +237,8 @@ def get_public_data():
         advent = []
         for item in STATE["advent"]:
             photo = photo_by_id.get(item.get("photoId"))
+            if photo and not photo.get("visible", True):
+                photo = None
             advent.append({
                 "message": item.get("message", ""),
                 "src": "/uploads/" + photo["file"] if photo else "",
