@@ -704,11 +704,11 @@
     <p class="eyebrow">CHRISTMAS ADMIN</p>
     <h1>圣诞树后台</h1>
     <p>管理照片、文案、倒数日历和访客愿望。只有持有密码的人可以进入。</p>
-    <form id="login-form">
+    <form id="login-form" action="javascript:void(0)">
       <label class="field-label" for="password">管理密码</label>
       <input id="password" type="password" autocomplete="current-password" required />
       <p class="login-error" id="login-error"></p>
-      <button class="btn btn-primary login-submit" type="submit">进入后台</button>
+      <button class="btn btn-primary login-submit" type="submit" disabled>进入后台</button>
     </form>
   </div>
 </div>
@@ -1019,6 +1019,7 @@
     state = null;
     $('#password').value = '';
     $('#login-error').textContent = '';
+    $('#login-form button').disabled = false;
     setTimeout(() => $('#password').focus(), 50);
   }
 
@@ -1425,7 +1426,10 @@
     window.open(link, '_blank', 'noopener');
   });
 
-  checkSession();
+  (async () => {
+    await checkSession();
+    window.__XMAS_ADMIN_READY__ = true;
+  })();
 })();
 </script>
 </body>
