@@ -906,11 +906,6 @@
     outline: none;
   }
   .dock__btn:active { transform: scale(0.94); }
-  .dock__btn.is-on {
-    border-color: rgba(244, 212, 137, 0.34);
-    background: rgba(244, 212, 137, 0.12);
-    color: #ffedbd;
-  }
   .dock__icon { display: grid; place-items: center; width: 19px; height: 19px; }
   .dock__icon svg { width: 19px; height: 19px; display: block; }
   .dock__label { font-size: 7.5px; font-weight: 400; letter-spacing: 0.09em; line-height: 1; }
@@ -1807,10 +1802,6 @@
   </button>
 
   <nav class="dock" aria-label="圣诞互动">
-    <button class="dock__btn" id="music-toggle" type="button" aria-pressed="false" aria-label="播放或关闭音乐盒" title="音乐盒">
-      <span class="dock__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></span>
-      <span class="dock__label">音乐</span>
-    </button>
     <button class="dock__btn" id="shake-toggle" type="button" aria-label="摇一摇雪景球" title="摇一摇雪景球">
       <span class="dock__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M12 5l-2-2m2 2l2-2M12 19l-2 2m2-2l2 2M5.2 8.3l-.4-2.8m1.9 1.3L3.8 8M18.8 15.7l.4 2.8m-1.9-1.3l2.9.3M18.8 8.3l.4-2.8m-1.9 1.3l2.9-.3M5.2 15.7l-.4 2.8m1.9-1.3l-2.9.3"/></svg></span>
       <span class="dock__label">摇雪</span>
@@ -2009,7 +2000,6 @@
   const introFrom = document.getElementById('intro-from');
   const introSr = document.getElementById('intro-sr');
   const treeGift = document.getElementById('tree-gift');
-  const musicToggle = document.getElementById('music-toggle');
   const shakeToggle = document.getElementById('shake-toggle');
   const adventToggle = document.getElementById('advent-toggle');
   const posterToggle = document.getElementById('poster-toggle');
@@ -2915,8 +2905,8 @@
     S.time += dt * (REDUCED ? 0.5 : 1);
     S.wind = 6 + Math.sin(S.time * 0.19) * 5;
     S.shake = Math.max(0, S.shake - dt * 1.6);
-    S.squall = Math.max(0, S.squall - dt * 0.58);
-    const wind = S.wind + S.squall * 28;
+    S.squall = Math.max(0, S.squall - dt * 0.42);
+    const wind = S.wind + S.squall * 38;
 
     const ease = Math.min(1, dt * 3.1);
     S.px += (S.tx - S.px) * ease;
@@ -3120,16 +3110,16 @@
   }
 
   function spawnFlurry() {
-    const count = REDUCED ? 22 : 58;
+    const count = REDUCED ? 50 : 160;
     for (let i = 0; i < count; i++) {
       const side = Math.random() < 0.5 ? -1 : 1;
       S.flurry.push({
-        x: S.cx + rand(-S.maxR * 0.9, S.maxR * 0.9),
-        y: rand(S.treeTop + S.treeH * 0.1, S.baseY - 10),
-        vx: side * rand(10, 120),
-        vy: rand(-95, 30),
-        r: rand(0.7, 2.2),
-        life: rand(0.7, 1.7),
+        x: S.cx + rand(-S.maxR * 0.95, S.maxR * 0.95),
+        y: rand(S.treeTop + S.treeH * 0.08, S.baseY - 6),
+        vx: side * rand(16, 155),
+        vy: rand(-110, 40),
+        r: rand(0.7, 2.4),
+        life: rand(0.9, 2.1),
         maxLife: 0
       });
       S.flurry[S.flurry.length - 1].maxLife = S.flurry[S.flurry.length - 1].life;
@@ -3139,8 +3129,9 @@
   function triggerShake() {
     if (S.shake < 0.4) {
       S.shake = 1.15;
-      S.squall = 1.8;
+      S.squall = 2.8;
       spawnFlurry();
+      window.setTimeout(spawnFlurry, 170);
     }
   }
 
@@ -3709,7 +3700,6 @@
   let posterDataUrl = '';
   let motionEnabled = false;
   let lastMotionAt = 0;
-  let musicState = null;
 
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -4881,146 +4871,9 @@
     }
   }
 
-  const MUSIC_CHORDS = [
-    [60, 64, 67, 71],
-    [57, 60, 64, 67],
-    [53, 57, 60, 64],
-    [55, 59, 62, 65]
-  ];
-  const MUSIC_MELODY = [76, 72, 81, 79];
-
-  function midiFrequency(note) {
-    return 440 * Math.pow(2, (note - 69) / 12);
-  }
-
-  function scheduleBell(music, note, at, duration, volume) {
-    const ac = music.ctx;
-    const freq = midiFrequency(note);
-    const gain = ac.createGain();
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), at + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-
-    const fundamental = ac.createOscillator();
-    fundamental.type = 'sine';
-    fundamental.frequency.value = freq;
-
-    const harmonic = ac.createOscillator();
-    harmonic.type = 'sine';
-    harmonic.frequency.value = freq * 2.01;
-    const harmonicGain = ac.createGain();
-    harmonicGain.gain.value = 0.16;
-
-    fundamental.connect(gain);
-    harmonic.connect(harmonicGain);
-    harmonicGain.connect(gain);
-    gain.connect(music.master);
-    gain.connect(music.delay);
-
-    fundamental.start(at);
-    harmonic.start(at);
-    fundamental.stop(at + duration + 0.03);
-    harmonic.stop(at + duration + 0.03);
-  }
-
-  function scheduleMusicLoop() {
-    if (!musicState || !musicState.playing) return;
-    const music = musicState;
-    const ac = music.ctx;
-    const start = Math.max(ac.currentTime + 0.12, music.nextLoop || 0);
-    const beat = 60 / 80;
-    let when = start;
-
-    for (let bar = 0; bar < 4; bar++) {
-      const chord = MUSIC_CHORDS[bar];
-      scheduleBell(music, chord[0] - 12, when, beat * 3.7, 0.038);
-      const pattern = [0, 1, 2, 3, 2, 1, 2, 3];
-      for (let step = 0; step < 8; step++) {
-        const note = chord[pattern[step]] + (step === 0 ? 12 : 0);
-        scheduleBell(music, note, when + step * beat * 0.5, beat * 1.25, 0.034);
-      }
-      scheduleBell(music, MUSIC_MELODY[bar], when + beat * 1.5, beat * 2.6, 0.027);
-      when += beat * 4;
-    }
-
-    music.nextLoop = when;
-    music.timer = window.setTimeout(
-      scheduleMusicLoop,
-      Math.max(250, (when - ac.currentTime - 0.18) * 1000)
-    );
-  }
-
-  async function startMusic() {
-    if (musicState && musicState.playing) return;
-    try {
-      const AudioCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtor) {
-        showToast('当前浏览器不支持音乐盒');
-        return;
-      }
-      const ac = new AudioCtor();
-      const master = ac.createGain();
-      master.gain.setValueAtTime(0.0001, ac.currentTime);
-      master.gain.exponentialRampToValueAtTime(0.14, ac.currentTime + 0.8);
-      master.connect(ac.destination);
-
-      const delay = ac.createDelay(1);
-      delay.delayTime.value = 0.27;
-      const feedback = ac.createGain();
-      feedback.gain.value = 0.16;
-      const wet = ac.createGain();
-      wet.gain.value = 0.22;
-      delay.connect(feedback);
-      feedback.connect(delay);
-      delay.connect(wet);
-      wet.connect(master);
-
-      await ac.resume();
-      musicState = {
-        ctx: ac,
-        master,
-        delay,
-        timer: 0,
-        nextLoop: ac.currentTime + 0.2,
-        playing: true
-      };
-      scheduleMusicLoop();
-      musicToggle.classList.add('is-on');
-      musicToggle.setAttribute('aria-pressed', 'true');
-    } catch (error) {
-      musicState = null;
-      showToast('音乐盒没有成功打开');
-    }
-  }
-
-  function stopMusic() {
-    if (!musicState) return;
-    const music = musicState;
-    musicState = null;
-    music.playing = false;
-    clearTimeout(music.timer);
-    musicToggle.classList.remove('is-on');
-    musicToggle.setAttribute('aria-pressed', 'false');
-    try {
-      const now = music.ctx.currentTime;
-      music.master.gain.cancelScheduledValues(now);
-      music.master.gain.setValueAtTime(Math.max(0.0001, music.master.gain.value), now);
-      music.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-      window.setTimeout(() => music.ctx.close().catch(() => {}), 520);
-    } catch (error) {
-      /* already closed */
-    }
-  }
-
-  function toggleMusic() {
-    if (musicState && musicState.playing) stopMusic();
-    else startMusic();
-  }
-
   function initExtraExperience() {
     introEl.addEventListener('click', dismissIntro);
     treeGift.addEventListener('click', openWish);
-    musicToggle.addEventListener('click', toggleMusic);
     shakeToggle.addEventListener('click', () => {
       enableDeviceShake();
       triggerShake();
