@@ -18,7 +18,7 @@
 
 ## 快速启动
 
-需要 Python 3.8+，不需要安装任何 pip 依赖。
+需要 Python 3.6+，不需要安装任何 pip 依赖。已在 Alibaba Cloud Linux 3 的 Python 3.6 上验证兼容。
 
 ```bash
 cd merry-christmas-admin
