@@ -20,7 +20,8 @@ import time
 import traceback
 from datetime import datetime, timezone
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -42,6 +43,11 @@ LOCK = threading.RLock()
 SESSIONS = {}
 LOGIN_ATTEMPTS = {}
 WISH_POSTS = {}
+
+# Python 3.6 compatibility: ThreadingHTTPServer was added in Python 3.7.
+class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
 
 DEFAULT_ADVENT = [
     "初雪落下的时候，我就开始期待圣诞了。",
@@ -663,7 +669,7 @@ class Handler(BaseHTTPRequestHandler):
                     item["photoId"] = ""
             save_state(STATE)
         try:
-            (UPLOAD_DIR / photo["file"]).unlink(missing_ok=True)
+            (UPLOAD_DIR / photo["file"]).unlink()
         except OSError:
             pass
         self.send_json(HTTPStatus.OK, {"ok": True})
