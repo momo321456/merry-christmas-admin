@@ -423,6 +423,67 @@
     margin: 0 auto;
   }
 
+  .gallery__lock {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: clamp(12px, 3vh, 30px) 8px;
+  }
+  .gallery.is-locked .gallery__lock { display: flex; }
+  .gallery.is-locked .gallery__wall { display: none; }
+  .gallery.is-locked #add-photo,
+  .gallery.is-locked #gallery-poster { display: none; }
+  .gallery__lock-inner {
+    width: min(520px, 88vw);
+    padding: clamp(28px, 4.4vh, 46px) clamp(22px, 4vw, 40px);
+    border: 1px solid rgba(237, 207, 141, 0.22);
+    border-radius: 3px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(234, 203, 135, 0.1), transparent 65%),
+      linear-gradient(155deg, rgba(12, 38, 29, 0.88), rgba(3, 16, 13, 0.94));
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.3),
+      0 0 50px rgba(234, 203, 135, 0.04) inset;
+    text-align: center;
+  }
+  .gallery__lock-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(234, 203, 135, 0.38);
+    border-radius: 50%;
+    color: #e8ca88;
+    background: rgba(234, 203, 135, 0.05);
+  }
+  .gallery__lock-icon svg { width: 22px; height: 22px; }
+  .gallery__lock-eyebrow {
+    margin: 0 0 12px;
+    font-size: 8.5px;
+    font-weight: 500;
+    letter-spacing: 0.4em;
+    color: rgba(234, 203, 135, 0.5);
+  }
+  .gallery__lock-title {
+    margin: 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0.1em;
+    color: #f5e6c4;
+  }
+  .gallery__lock-text {
+    margin: 14px 0 0;
+    font-size: 10px;
+    line-height: 2;
+    letter-spacing: 0.1em;
+    color: rgba(220, 211, 190, 0.52);
+  }
+
   .gallery.is-measuring {
     visibility: visible !important;
     opacity: 0 !important;
@@ -1810,6 +1871,16 @@
 
     <div class="gallery__body" id="gallery-body">
       <div class="gallery__wall" id="gallery-wall"></div>
+      <div class="gallery__lock" id="gallery-lock">
+        <div class="gallery__lock-inner">
+          <span class="gallery__lock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v2"/></svg>
+          </span>
+          <p class="gallery__lock-eyebrow">A MEMORY KEPT</p>
+          <h3 class="gallery__lock-title" id="gallery-lock-title">待我们相见后解锁记忆</h3>
+          <p class="gallery__lock-text">有些画面，要等我们真正见面时再一起打开。</p>
+        </div>
+      </div>
     </div>
 
     <footer class="gallery__foot">
@@ -1918,6 +1989,8 @@
   const galleryEl = document.getElementById('gallery');
   const galleryWall = document.getElementById('gallery-wall');
   const galleryBody = document.getElementById('gallery-body');
+  const galleryLock = document.getElementById('gallery-lock');
+  const galleryLockTitle = document.getElementById('gallery-lock-title');
   const galleryClose = document.getElementById('gallery-close');
   const galleryBack = document.getElementById('gallery-back');
   const addPhotoBtn = document.getElementById('add-photo');
@@ -1983,6 +2056,8 @@
   const SITE_DATA = window.XMAS_SITE_DATA && typeof window.XMAS_SITE_DATA === 'object' ? window.XMAS_SITE_DATA : null;
   const SITE_SETTINGS = SITE_DATA && SITE_DATA.settings && typeof SITE_DATA.settings === 'object' ? SITE_DATA.settings : {};
   const WISH_API = Boolean(SITE_DATA && SITE_DATA.api);
+  const PHOTO_LOCK = Boolean(SITE_DATA && SITE_DATA.photoLock && SITE_DATA.photoLock.locked);
+  const PHOTO_LOCK_TEXT = cleanParam(SITE_DATA && SITE_DATA.photoLock && SITE_DATA.photoLock.text, 60) || '待我们相见后解锁记忆';
   const TO_NAME = cleanParam(params.get('to') || SITE_SETTINGS.to, 18);
   const FROM_NAME = cleanParam(params.get('from') || SITE_SETTINGS.from, 18);
   const CUSTOM_MESSAGE = String(params.get('msg') || SITE_SETTINGS.message || '').trim().slice(0, 240);
@@ -3603,7 +3678,7 @@
           src: photo.src
         }))
     : [];
-  const photos = remotePhotos.length ? remotePhotos : PHOTO_DATA.map((photo) => ({ ...photo }));
+  const photos = PHOTO_LOCK ? [] : (remotePhotos.length ? remotePhotos : PHOTO_DATA.map((photo) => ({ ...photo })));
   let galleryOpen = false;
   let lightboxOpen = false;
   let galleryPauseTimer = 0;
@@ -3665,6 +3740,7 @@
 
   function renderPhotoWall() {
     galleryWall.innerHTML = '';
+    if (PHOTO_LOCK) return;
     photos.forEach((photo, index) => {
       galleryWall.appendChild(createPhotoCard(photo, index));
     });
@@ -3717,6 +3793,7 @@
 
     spawnGalleryFlash(x, y);
     galleryBody.scrollTop = 0;
+    galleryEl.classList.toggle('is-locked', PHOTO_LOCK);
     galleryEl.classList.remove('is-closing');
     galleryEl.classList.add('is-flying');
     if (!REDUCED) prepareGalleryCardFlight();
@@ -3840,6 +3917,10 @@
   }
 
   function initPhotoWall() {
+    galleryEl.classList.toggle('is-locked', PHOTO_LOCK);
+    if (galleryLockTitle) galleryLockTitle.textContent = PHOTO_LOCK_TEXT;
+    const gallerySub = document.querySelector('.gallery__sub');
+    if (gallerySub && PHOTO_LOCK) gallerySub.textContent = '等我们相见，再一起打开';
     renderPhotoWall();
 
     galleryWall.addEventListener('click', (event) => {
