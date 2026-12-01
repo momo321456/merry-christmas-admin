@@ -35,6 +35,9 @@ PUBLIC_INDEX = PUBLIC_DIR / "index.html"
 
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "3000"))
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "/") or "/"
+if not PUBLIC_BASE_URL.endswith("/"):
+    PUBLIC_BASE_URL += "/"
 MAX_BODY = 8 * 1024 * 1024
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 SESSION_SECONDS = 12 * 60 * 60
@@ -120,7 +123,7 @@ def now_iso():
 def public_photo(photo):
     return {
         "id": photo["id"],
-        "src": "/uploads/" + photo["file"],
+        "src": "uploads/" + photo["file"],
         "title": photo.get("title", ""),
         "meta": photo.get("meta", "OUR MEMORY"),
     }
@@ -247,7 +250,7 @@ def get_public_data():
                 photo = None
             advent.append({
                 "message": item.get("message", ""),
-                "src": "/uploads/" + photo["file"] if photo else "",
+                "src": "uploads/" + photo["file"] if photo else "",
                 "title": photo.get("title", "") if photo else "",
             })
         return {
@@ -273,6 +276,7 @@ def get_admin_data():
             "photos": photos,
             "advent": [dict(item) for item in STATE["advent"]],
             "wishes": wishes,
+            "publicBase": PUBLIC_BASE_URL,
             "stats": {
                 "photos": len(photos),
                 "wishes": len(wishes),
